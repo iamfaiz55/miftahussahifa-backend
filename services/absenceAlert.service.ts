@@ -231,6 +231,13 @@ export class AbsenceAlertService {
               scanned_code: null,
               notes: 'Auto-marked absent at class completion',
             });
+
+            // Reset streak to 0 since student missed this class
+            try {
+              await student.update({ current_streak: 0 });
+            } catch (streakErr) {
+              console.warn(`[AbsenceAlertService] Could not reset streak for student ${student.id}:`, streakErr);
+            }
           }
 
           // Check if student already received WhatsApp notification for today's session

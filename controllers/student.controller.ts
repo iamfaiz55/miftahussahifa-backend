@@ -601,12 +601,18 @@ export const updateStudent = async (req: Request, res: Response): Promise<void> 
       }
     }
 
+    const resolvedPhone = (phone_number || mobileNumber || student.phone_number).trim();
+    let resolvedWhatsapp = student.whatsapp_number;
+    if (whatsapp_number !== undefined) {
+      resolvedWhatsapp = whatsapp_number ? String(whatsapp_number).trim() : resolvedPhone;
+    }
+
     await student.update({
       full_name: full_name || name || student.full_name,
       username: finalUsername,
       gender: gender !== undefined ? (gender ? String(gender).toUpperCase().trim() : null) : student.gender,
-      phone_number: phone_number || mobileNumber || student.phone_number,
-      whatsapp_number: whatsapp_number || student.whatsapp_number,
+      phone_number: resolvedPhone,
+      whatsapp_number: resolvedWhatsapp,
       parent_contact: parent_contact !== undefined ? parent_contact : student.parent_contact,
       enrolled_batches: updatedEnrolledBatches,
       is_active: is_active !== undefined ? is_active : student.is_active,
