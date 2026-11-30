@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import authRoutes from './routes/auth.routes.js';
@@ -15,7 +16,7 @@ import { sequelize } from './models/index.js';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5600;
+const PORT = process.env.PORT || 5800;
 
 import { backfillAllStudentUsernames } from './controllers/student.controller.js';
 
@@ -96,19 +97,18 @@ const syncDatabase = async () => {
 syncDatabase();
 
 
-// CORS Middleware - Accepts miftahulquranwalhadees.factoz.in, miftahussahifa.factoz.in and all allowed origins
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  if (req.method === 'OPTIONS') {
-    res.sendStatus(200);
-    return;
-  }
-  next();
-});
+// CORS Configuration - Supports credentials and all requesting origins
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (curl, server-to-server) or reflect caller origin
+      callback(null, true);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
+  })
+);
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));

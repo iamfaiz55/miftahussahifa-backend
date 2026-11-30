@@ -1,8 +1,10 @@
 
 
-# Reverse Proxy to Port 5300
+# Reverse Proxy to Port 5800
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
     RewriteCond %{REQUEST_URI} ^/\.well-known [NC]
     RewriteRule ^ - [L]
 
@@ -10,7 +12,7 @@
     RewriteCond %{REQUEST_URI} ^/deploy\.php$ [NC]
     RewriteRule ^ - [L]
 
-    RewriteRule ^(.*)$ http://127.0.0.1:5300/$1 [P,L]
+    RewriteRule ^(.*)$ http://127.0.0.1:5800/$1 [P,L]
 </IfModule>
 
 # php -- BEGIN cPanel-generated handler, do not edit
