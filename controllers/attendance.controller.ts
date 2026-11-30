@@ -981,3 +981,96 @@ export const revertUnscannedAttendance = async (req: Request, res: Response): Pr
     res.status(500).json({ success: false, message: error.message || 'Failed to revert attendance.' });
   }
 };
+
+/**
+ * Delete all attendance logs for a specific batch on a specific date (e.g. accidental bulk attendance)
+ * And restore current_streak for all affected students
+ */
+export const deleteBatchAttendanceLogs = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { batch_id, batch_code, date } = req.body;
+    if (!batch_id && !batch_code) {
+      res.status(400).json({ success: false, message: 'batch_id or batch_code is required.' });
+      return;
+    }
+
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const targetDate = (date && typeof date === 'string') ? date : todayStr;
+
+    let targetBatch: any = null;
+    if (batch_id && batch_id !== 'ALL') {
+      targetBatch = await Batch.findByPk(Number(batch_id));
+    }
+    if (!targetBatch && batch_code) {
+      targetBatch = await Batch.findOne({ where: { batch_code } });
+    }
+
+    if (!targetBatch) {
+      res.status(404).json({ success: false, message: 'Batch not found.' });
+      return;
+    }
+
+    const [y, m, d] = targetDate.split('-').map(Number);
+    const startWindow = new Date(y, m - 1, d, 0, 0, 0, 0);
+    const endWindow = new Date(y, m - 1, d, 23, 59, 59, 999);
+
+    // 1. Find all logs for this batch on target date
+    const logs = await AttendanceLog.findAll({
+      where: {
+        batch_id: targetBatch.id,
+        scan_timestamp: { [Op.between]: [startWindow, endWindow] },
+      },
+    });
+
+    const affectedStudentIds = Array.from(new Set(logs.map((l) => l.student_id)));
+
+    // 2. Delete the logs
+    const deletedCount = await AttendanceLog.destroy({
+      where: {
+        batch_id: targetBatch.id,
+        scan_timestamp: { [Op.between]: [startWindow, endWindow] },
+      },
+    });
+
+    // 3. Delete any class session for this batch on this date
+    await ClassSession.destroy({
+      where: {
+        batch_id: targetBatch.id,
+        session_date: targetDate,
+      },
+    });
+
+    // 4. Recalculate streaks for each affected student based on their remaining logs
+    for (const studentId of affectedStudentIds) {
+      const studentLogs = await AttendanceLog.findAll({
+        where: { student_id: studentId },
+        order: [['scan_timestamp', 'DESC']],
+      });
+
+      let streak = 0;
+      for (const sLog of studentLogs) {
+        if (sLog.status === 'PRESENT' || sLog.status === 'LATE') {
+          streak++;
+        } else if (sLog.status === 'ABSENT') {
+          break;
+        }
+      }
+
+      await Student.update(
+        { current_streak: streak },
+        { where: { id: studentId } }
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Successfully deleted ${deletedCount} attendance logs for batch '${targetBatch.name}' on ${targetDate}. Restored streaks for ${affectedStudentIds.length} students.`,
+      deletedCount,
+      affectedStudentsCount: affectedStudentIds.length,
+    });
+  } catch (error: any) {
+    console.error('deleteBatchAttendanceLogs error:', error);
+    res.status(500).json({ success: false, message: 'Failed to delete batch attendance logs', error: error.message });
+  }
+};

@@ -5,6 +5,7 @@ import {
   saveBulkAttendance,
   updateAttendanceStatus,
   revertUnscannedAttendance,
+  deleteBatchAttendanceLogs,
 } from '../controllers/attendance.controller.js';
 import { staffProtected } from '../middlewares/protected.js';
 
@@ -21,6 +22,10 @@ router.put('/:id', staffProtected, updateAttendanceStatus);
 
 // Revert unscanned attendance (keep only physically scanned students)
 router.post('/revert-unscanned', staffProtected, revertUnscannedAttendance);
+
+// Delete all attendance logs for a specific batch on a specific date (e.g. accidental bulk attendance)
+router.post('/delete-batch-logs', staffProtected, deleteBatchAttendanceLogs);
+router.delete('/batch-logs', staffProtected, deleteBatchAttendanceLogs);
 
 // Bulk manual attendance for a batch
 router.post('/bulk-manual', staffProtected, saveBulkAttendance);

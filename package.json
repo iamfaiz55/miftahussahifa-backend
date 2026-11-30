@@ -10,6 +10,7 @@
     "start:dist": "node dist/index.js",
     "sync-attendance": "tsx scripts/syncPreviousAttendance.ts",
     "fix-whatsapp": "tsx scripts/fixStudentWhatsappNumbers.ts",
+    "cleanup-navkhanda": "tsx scripts/cleanupNavkhandaLogs.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
